@@ -47,8 +47,19 @@ export const unitLabel = () => S.units;
 /* ================= Habits ================= */
 export async function ensureDefaultHabits() {
   const existing = await db.all("habits");
-  if (existing.length) return;
-  await db.putMany("habits", DEFAULT_HABITS.map((h, i) => ({ ...h, order: i })));
+  if (!existing.length) {
+    await db.putMany("habits", DEFAULT_HABITS.map((h, i) => ({ ...h, order: i })));
+    return;
+  }
+  // v1.1: the long-form Journal became a daily Mood check-in. Rename the habit only if
+  // it still has its original name (a habit the user renamed is left alone).
+  const j = existing.find((h) => h.auto === "journal" && h.name === "Journal");
+  if (j) await db.put("habits", { ...j, name: "Mood check-in", emoji: j.emoji === "📓" ? "🙂" : j.emoji });
+  // v1.1 redesign: move habit colors from the old neon palette to the warm one.
+  const remap = { "#FF6B6B": "#E8634A", "#FF9F0A": "#F7901E", "#FFD60A": "#F2C14E", "#30D158": "#5FB98A", "#5AC8FA": "#7CC4E8", "#0A84FF": "#7CC4E8",
+    "#7D7AFF": "#8A8494", "#BF5AF2": "#F2C14E", "#FF375F": "#E8634A", "#64D2FF": "#7CC4E8", "#A2845E": "#D9A066", "#E5E5EA": "#B3B0BA" };
+  const fix = (await db.all("habits")).filter((h) => remap[(h.color || "").toUpperCase()]);
+  if (fix.length) await db.putMany("habits", fix.map((h) => ({ ...h, color: remap[h.color.toUpperCase()] })));
 }
 export async function listHabits() {
   return (await db.all("habits")).sort((a, b) => a.order - b.order);
@@ -75,7 +86,7 @@ export async function setDone(habitId, date, done, { auto = false, silent = fals
   }
   if (!silent) await checkBadges();
 }
-/** Called by features (water, protein, photo, journal, gym, study) to tick linked habits. */
+/** Called by features (water, protein, photo, mood check-in, gym, study) to tick linked habits. */
 export async function autoComplete(kind, date, done) {
   const h = (await db.all("habits")).find((x) => x.auto === kind);
   if (!h) return;
@@ -210,6 +221,46 @@ export async function addWater(date, delta) {
   return g;
 }
 
+/* ================= Mood check-in =================
+   Lives in the "journal" store so old data and backups stay compatible.
+   Check-in records: {id: "mood|YYYY-MM-DD", kind: "mood", date, ts, mood (1-5), note}.
+   Older long-form entries ({id, date, ts, prompt, text, mood}) are kept untouched;
+   their mood still counts for that day when there is no check-in record. */
+export const MOOD_NOTE_MAX = 120;
+export const moodId = (date) => `mood|${date}`;
+/** Map date -> {mood, note, ts, legacy} from all rows of the journal store. */
+export function moodDays(rows) {
+  const out = {};
+  for (const r of rows) {
+    if (r.kind !== "mood" || !r.mood) continue;
+    out[r.date] = { mood: r.mood, note: r.note || "", ts: r.ts, legacy: false };
+  }
+  for (const r of [...rows].filter((x) => x.kind !== "mood").sort((a, b) => a.ts - b.ts)) {
+    if (out[r.date] && !out[r.date].legacy) continue;
+    // a day with an old journal entry counts as checked in; its latest mood wins
+    out[r.date] = { mood: r.mood || out[r.date]?.mood || null, note: "", ts: r.ts, legacy: true };
+  }
+  return out;
+}
+export async function allMoodDays() { return moodDays(await db.all("journal")); }
+/** Save (or change) the mood for a date. Keeps an existing note unless one is passed. */
+export async function setMood(date, mood, note) {
+  const prev = await db.get("journal", moodId(date));
+  const rec = { id: moodId(date), kind: "mood", date, ts: Date.now(), mood, note: (note ?? prev?.note ?? "").slice(0, MOOD_NOTE_MAX) };
+  await db.put("journal", rec);
+  await award(`journal|${date}`, 20, "Mood check-in", date); // same key as the old journal XP: once per day
+  await autoComplete("journal", date, true);
+  await checkBadges();
+  return rec;
+}
+export async function setMoodNote(date, note) {
+  const prev = await db.get("journal", moodId(date));
+  if (!prev) return null;
+  const rec = { ...prev, note: String(note || "").trim().slice(0, MOOD_NOTE_MAX) };
+  await db.put("journal", rec);
+  return rec;
+}
+
 /* ================= Study ================= */
 export async function studyMinutes(date) { return sum(await db.byDate("study", date), (s) => s.minutes); }
 export async function logStudy(minutes, uidLink = null, date = todayStr()) {
@@ -250,10 +301,12 @@ export async function computeStats({ from = null, to = null } = {}) {
   const foodDays = Object.keys(foodByDay);
   const dayTotals = foodDays.map((d) => totals(foodByDay[d]));
 
-  const J = f(journal);
+  const md = moodDays(journal);
+  const moodDates = Object.keys(md).filter((d) => inRange(d, from, to));
   const moodCounts = {};
-  for (const j of J) if (j.mood) moodCounts[j.mood] = (moodCounts[j.mood] || 0) + 1;
-  const topMood = Object.entries(moodCounts).sort((a, b) => b[1] - a[1])[0];
+  for (const d of moodDates) { const m = md[d].mood; if (m) moodCounts[m] = (moodCounts[m] || 0) + 1; }
+  // most common mood; ties go to the better mood
+  const topMood = Object.entries(moodCounts).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
 
   const wt = f(weight).sort((a, b) => a.date.localeCompare(b.date));
   const st = f(stings).sort((a, b) => a.date.localeCompare(b.date));
@@ -280,7 +333,7 @@ export async function computeStats({ from = null, to = null } = {}) {
     currentStreak: streakOf(glow), longestStreak: longestStreak(glow), glowDays: glow.size, perfectDays,
     proteinStreak: longestStreak(autoSet("protein")), waterStreak: longestStreak(autoSet("water")),
     gymStreak: streakOf(autoSet("gym")),
-    journal: J.length, topMood: topMood ? Number(topMood[0]) : null,
+    moodDays: moodDates.length, moodStreak: longestStreak(new Set(moodDates)), topMood: topMood ? Number(topMood[0]) : null,
     foodDays: foodDays.length, foodEntries: foodF.length,
     avgKcal: dayTotals.length ? Math.round(sum(dayTotals, (t) => t.kcal) / dayTotals.length) : 0,
     avgProtein: dayTotals.length ? Math.round(sum(dayTotals, (t) => t.p) / dayTotals.length) : 0,
@@ -325,8 +378,8 @@ export const BADGES = [
   { id: "prot7", e: "🥛", name: "Protein Pro", desc: "Hit your protein goal 7 days in a row", t: (s) => s.proteinStreak >= 7 },
   { id: "wat7", e: "💧", name: "Hydrated", desc: "Hit your water goal 7 days in a row", t: (s) => s.waterStreak >= 7 },
   { id: "food7", e: "🍛", name: "Food Logger", desc: "Log food on 7 different days", t: (s) => s.foodDays >= 7 },
-  { id: "j1", e: "📓", name: "Dear Diary", desc: "Write your first journal entry", t: (s) => s.journal >= 1 },
-  { id: "j30", e: "✍️", name: "Storyteller", desc: "Write 30 journal entries", t: (s) => s.journal >= 30 },
+  { id: "j1", e: "🙂", name: "Checked In", desc: "Log your first daily mood", t: (s) => s.moodDays >= 1 },
+  { id: "j30", e: "🌈", name: "Know Yourself", desc: "Check in your mood on 30 days", t: (s) => s.moodDays >= 30 },
   { id: "light", e: "🌤️", name: "Lighter Days", desc: "Stings at 2 or less, 7 days straight", t: (s) => s.stingsLowRun >= 7 },
   { id: "pause", e: "🧘", name: "Self-Respect", desc: "Use the Pause button instead of texting", t: (s) => s.pauses >= 1 || s.unsent >= 1 },
   { id: "soc3", e: "🗣️", name: "Social Level 3", desc: "Reach level 3 on the social ladder", t: (s) => s.socialLevel >= 3 },

@@ -1,77 +1,124 @@
-/* Home: bento grid of today's tiles + daily motivation line. */
-import { esc, todayStr, greeting, dayIndex, pick, blobUrl, relDue, fmtDay, toast } from "../util.js";
+/* Home ("My Tracker"): greeting card, date row, My plan tiles, nutrition card, habit circles,
+   streak + level, challenge card, Canvas, stings, pause. */
+import { esc, todayStr, dayIndex, pick, blobUrl, relDue, fmtDay, toast, parseDay } from "../util.js";
 import { takeProgressPhoto } from "./camera.js";
-import { MOTIVATION } from "../data/content.js";
+import { MOTIVATION, MOODS, SOCIAL_LADDER } from "../data/content.js";
 import * as db from "../db.js";
-import { settings, glowDays, streakOf, getWater, addWater, dayFood, totals, totalXp, levelInfo, listHabits, completionMap, award, autoComplete, checkBadges } from "../store.js";
+import { settings, glowDays, streakOf, getWater, addWater, dayFood, totals, totalXp, levelInfo, listHabits, completionMap, award, autoComplete, checkBadges, studyMinutes, allMoodDays } from "../store.js";
 import { ring } from "../charts.js";
+import { icon } from "../icons.js";
 import { showLockIn } from "./lock.js";
+
+/** "Wed, 30 December 2026" */
+export function longDate(ds) {
+  const d = parseDay(ds);
+  return `${d.toLocaleDateString("en-US", { weekday: "short" })}, ${d.getDate()} ${d.toLocaleDateString("en-US", { month: "long" })} ${d.getFullYear()}`;
+}
+
+/** Round avatar: latest progress photo, else initial. */
+export async function avatarHtml(cls = "avatar-sm") {
+  const keys = (await db.keys("photos")).sort();
+  const p = keys.length ? await db.get("photos", keys[keys.length - 1]) : null;
+  const name = settings().name || "B";
+  return p ? `<span class="${cls}"><img src="${blobUrl(p.blob)}" alt=""></span>` : `<span class="${cls}">${esc(name[0].toUpperCase())}</span>`;
+}
+
+async function lastMealPhoto() {
+  const withPhoto = (await db.all("food")).filter((f) => f.photoId).sort((a, b) => (b.ts || 0) - (a.ts || 0) || b.date.localeCompare(a.date));
+  for (const f of withPhoto.slice(0, 5)) {
+    const b = await db.get("blobs", f.photoId);
+    if (b) return blobUrl(b.blob);
+  }
+  return null;
+}
 
 export async function render(el) {
   const draw = async () => {
     const s = settings();
     const today = todayStr();
-    const [glow, water, food, photo, canvas, canvasDone, sting, xp, habits, cmap] = await Promise.all([
+    const [glow, water, food, photo, canvas, canvasDone, sting, xp, habits, cmap, study, moods, avatar, meal, soc, dailyDone] = await Promise.all([
       glowDays(), getWater(today), dayFood(today), db.get("photos", today), db.kvGet("canvas", null),
-      db.kvGet("canvasDone", []), db.get("stings", today), totalXp(), listHabits(), completionMap(),
+      db.kvGet("canvasDone", []), db.get("stings", today), totalXp(), listHabits(), completionMap(), studyMinutes(today),
+      allMoodDays(), avatarHtml(), lastMealPhoto(), db.kvGet("social", { level: 1, progress: 0 }), db.get("social", `daily|${today}`),
     ]);
     const streak = streakOf(glow);
     const t = totals(food);
     const lv = levelInfo(xp);
+    const done = (kind) => { const h = habits.find((x) => x.auto === kind); return !!(h && cmap[h.id]?.has(today)); };
     const doneCount = habits.filter((h) => cmap[h.id]?.has(today)).length;
     const next = (canvas?.events || []).filter((e) => e.due > Date.now() && !canvasDone.includes(e.uid)).sort((a, b) => a.due - b.due)[0];
-    const kcalPct = t.kcal / s.calGoal;
     const line = pick(MOTIVATION, dayIndex());
+    const mood = MOODS.find((m) => m.v === moods[today]?.mood);
+    const lvl = SOCIAL_LADDER[Math.min(soc.level, 5) - 1];
+    const challenge = dailyDone ? dailyDone.text : pick(lvl.items, dayIndex());
+    const check = `<span class="tile-check" aria-label="done">${icon("check", 14)}</span>`;
+
+    const tiles = [
+      { id: "gym", t: "Gym", s: done("gym") ? "Done today" : "Workout or stretch", ic: "gym", href: "#/gym", ok: done("gym") },
+      { id: "water", t: "Water", s: `${water} of ${s.waterGoal} glasses`, ic: "water", act: "water-open", ok: done("water"), extra: `<button class="tile-plus" data-act="water" aria-label="Add a glass">${icon("plus", 16)}</button>` },
+      { id: "food", t: "Food", s: `${t.kcal.toLocaleString()} kcal`, ic: "food", href: "#/food", ok: done("protein") },
+      { id: "photo", t: "Photo", s: photo ? "Taken today" : "Tap to take", ic: "camera", act: "photo", ok: !!photo, img: photo ? blobUrl(photo.blob) : null },
+      { id: "mood", t: "Mood", s: mood ? mood.label : "Check in", ic: "mood", href: "#/you/mood", ok: !!mood, big: mood ? `<span class="tile-emoji">${mood.e}</span>` : "" },
+      { id: "study", t: "Study", s: `${study} of ${s.studyGoal} min`, ic: "book", href: "#/you/canvas", ok: done("study") },
+    ];
+    const tileHtml = (x) => {
+      const attrs = x.href ? `href="${x.href}"` : `role="button" tabindex="0" data-act="${x.act}"`;
+      const tag = x.href ? "a" : "div";
+      return `<${tag} class="plan-tile ${x.ok ? "ok" : ""} ${x.img ? "has-img" : ""} ${x.id}-tile" ${attrs}>
+        ${x.img ? `<img class="tile-img" src="${x.img}" alt="Today's progress photo">` : ""}
+        <p class="pt-t">${esc(x.t)}</p><p class="pt-s">${esc(x.s)}</p>
+        ${x.img ? "" : x.big || `<span class="pt-ic">${icon(x.ic, 44)}</span>`}
+        ${x.ok ? check : ""}${x.extra || ""}</${tag}>`;
+    };
 
     el.innerHTML = `
       <header class="home-top">
-        <div><p class="muted small">${esc(fmtDay(today, { weekday: "long", month: "long", day: "numeric" }))}</p>
-        <h1>${esc(greeting())}, ${esc(s.name)}</h1></div>
-        <a class="lvl-chip" href="#/you/trophies" aria-label="Level ${lv.level}">
-          ${ring(lv.pct, { size: 50, stroke: 5, colors: ["#FFD60A", "#FF9F0A"], inner: `<text x="25" y="30" text-anchor="middle" class="ring-t sm">${lv.level}</text>` })}
-        </a>
+        <button class="round-glass" data-act="nofeel" aria-label="Lock in mode">${icon("bolt", 20)}</button>
+        <h1 class="home-title">My Tracker</h1>
+        <a href="#/you" class="avatar-link" aria-label="You">${avatar}</a>
       </header>
-      <section class="motd card grad-purple"><p class="eyebrow">TODAY'S LINE</p><p class="motd-t">${esc(line)}</p></section>
-      <section class="bento">
-        <a class="tile tall grad-orange streak-tile" href="#/you/trophies">
-          <p class="tile-l">Glow streak</p>
-          <div class="flame ${streak ? "lit" : ""}">🔥</div>
-          <div class="tile-big">${streak}</div><p class="tile-s">${streak === 1 ? "day" : "days"} · ${doneCount}/${habits.length} habits today</p>
-        </a>
-        <a class="tile cal-tile" href="#/food">
-          <p class="tile-l">Calories</p>
-          <div class="cal-ring">${ring(kcalPct, { size: 96, stroke: 10, colors: ["#FF9F0A", "#FF375F"], inner: `<text x="48" y="48" text-anchor="middle" class="ring-t">${t.kcal}</text><text x="48" y="64" text-anchor="middle" class="ring-s">of ${s.calGoal}</text>` })}</div>
-          <p class="tile-s">${Math.round(t.p)} / ${s.protGoal} g protein</p>
-        </a>
-        <div class="tile water-tile grad-blue">
-          <p class="tile-l">Water</p>
-          <div class="row between"><div><span class="tile-big">${water}</span><span class="tile-s"> / ${s.waterGoal}</span></div>
-          <button class="round-btn" data-act="water" aria-label="Add a glass">+1</button></div>
-          <div class="water-dots">${Array.from({ length: s.waterGoal }, (_, i) => `<i class="${i < water ? "on" : ""}"></i>`).join("")}</div>
-        </div>
-        <button class="tile photo-tile ${photo ? "has" : ""}" data-act="photo" aria-label="Today's progress photo">
-          ${photo ? `<img src="${blobUrl(photo.blob)}" alt="Today's photo"><span class="photo-badge">Today ✓</span>` : `<div class="cam">📸</div><p class="tile-l">Today's photo</p><p class="tile-s">Tap to take it</p>`}
-        </button>
-        <a class="tile sting-tile" href="#/you/heart">
-          <p class="tile-l">How much it stings</p>
-          ${sting ? `<div class="tile-big">${sting.v}<span class="tile-s">/10</span></div><div class="meter"><i style="width:${sting.v * 10}%"></i></div>` : `<div class="tile-big dim">–</div><p class="tile-s">Daily check-in</p>`}
-        </a>
-        <a class="tile span2 canvas-tile" href="#/you/canvas">
-          <div class="row between"><p class="tile-l">Canvas · next due</p><span class="tile-s">${canvas?.syncedAt ? "synced " + esc(fmtDay(todayStr(new Date(canvas.syncedAt)))) : ""}</span></div>
-          ${next ? `<p class="due-title">${esc(next.title)}</p><p class="tile-s">${esc(next.course || "")} · <b class="due-when">${esc(relDue(next.due))}</b></p>`
-            : `<p class="tile-s">${canvas ? "Nothing due. Enjoy it." : "Add your Canvas calendar feed to see due dates."}</p>`}
-        </a>
-        <a class="tile span2 xp-tile" href="#/you/trophies">
-          <div class="row between"><p class="tile-l">Level ${lv.level} · ${esc(lv.title)}</p><span class="tile-s">${xp} XP</span></div>
-          <div class="xpbar"><i style="width:${Math.round(lv.pct * 100)}%"></i></div>
-          <p class="tile-s">${lv.span - lv.cur} XP to level ${lv.level + 1}</p>
-        </a>
-        <a class="tile span2 habits-mini" href="#/habits">
-          <p class="tile-l">Today's habits</p>
-          <div class="chips">${habits.map((h) => `<span class="chip ${cmap[h.id]?.has(today) ? "on" : ""}" style="--c:${h.color}">${esc(h.emoji)} ${esc(h.name)}</span>`).join("")}</div>
-        </a>
-        <a class="tile pause-tile grad-pink" href="#/you/pause"><div class="tile-e">⏸️</div><p class="tile-l">Pause</p><p class="tile-s">Want to text her?</p></a>
-        <button class="tile nofeel-tile" data-act="nofeel"><div class="tile-e">😮‍💨</div><p class="tile-l">I don't feel like it</p><p class="tile-s">Lock in mode</p></button>
+      <section class="hello glass">
+        <h2 class="hello-h">Hi ${esc(s.name)}!</h2>
+        <p class="hello-s">${esc(line)}</p>
+      </section>
+      <div class="date-row">
+        <a class="round-dark" href="#/you/trophies" aria-label="Streak calendar">${icon("cal", 20)}</a>
+        <span class="date-pill">${esc(longDate(today))}</span>
+        <a class="round-glass" href="#/habits" aria-label="Today's habits">${icon("chevDown", 20)}</a>
+      </div>
+
+      <div class="sec-h"><h3>My plan</h3><a class="dark-pill" href="#/you">Open all</a></div>
+      <section class="plan-grid">${tiles.map(tileHtml).join("")}</section>
+
+      <div class="sec-h"><h3>Nutrition tracking</h3><a class="dark-pill" href="#/food">change</a></div>
+      <section class="nutri card">
+        <a class="nutri-photo ${meal ? "" : "empty"}" href="#/food">${meal ? `<img src="${meal}" alt="Last meal photo">` : icon("food", 34)}</a>
+        <a class="nutri-plus" href="#/food?add=1" aria-label="Log food">${icon("plus", 26)}</a>
+        <a class="nutri-ring" href="#/food" aria-label="${t.kcal} of ${s.calGoal} calories">${ring(t.kcal / s.calGoal, { size: 92, stroke: 6, inner: `<text x="46" y="46" text-anchor="middle" class="ring-t">${t.kcal.toLocaleString()}</text><text x="46" y="62" text-anchor="middle" class="ring-s">kcal</text>` })}</a>
+      </section>
+
+      <div class="sec-h"><h3>Today's habits</h3><a class="dark-pill" href="#/habits">${doneCount}/${habits.length}</a></div>
+      <section class="habit-circles habits-mini">${habits.map((h) => `<a class="hc ${cmap[h.id]?.has(today) ? "on" : ""}" href="#/habits">
+        <span class="hc-c">${esc(h.emoji)}</span><span class="hc-name">${esc(h.name)}</span></a>`).join("")}</section>
+
+      <section class="duo">
+        <a class="glass mini streak-tile" href="#/you/trophies">${icon("flame", 22)}<p class="mini-big">${streak}</p><p class="mini-s">day streak</p></a>
+        <a class="glass mini xp-tile" href="#/you/trophies">${icon("bolt", 22)}<p class="mini-big">Lv ${lv.level}</p><p class="mini-s">${esc(lv.title)} · ${lv.span - lv.cur} XP to go</p><div class="xpbar"><i style="width:${Math.round(lv.pct * 100)}%"></i></div></a>
+      </section>
+
+      <a class="promo card" href="#/you/confidence">
+        <div class="promo-txt"><p class="promo-h">${dailyDone ? "Challenge done today" : "Take today's challenge"}</p><p class="promo-s">${esc(challenge)}</p></div>
+        <span class="bubble">${dailyDone ? "Nice!" : "Let's go!"}</span>
+      </a>
+
+      <a class="card row-card canvas-tile" href="#/you/canvas">
+        <span class="rc-ic">${icon("book", 20)}</span>
+        <div class="flex1"><p class="rc-t">${next ? esc(next.title) : "Canvas"}</p>
+        <p class="rc-s">${next ? `${esc(next.course || "Next due")} · <b class="due-when">${esc(relDue(next.due))}</b>` : canvas ? "Nothing due. Enjoy it." : "Add your Canvas calendar feed"}</p></div>${icon("chevRight", 18, "rc-chev")}
+      </a>
+      <section class="duo">
+        <a class="glass mini sting-tile" href="#/you/heart">${icon("heart", 22)}<p class="mini-big">${sting ? `${sting.v}<small>/10</small>` : "–"}</p><p class="mini-s">${sting ? "stings today" : "Sting check-in"}</p></a>
+        <a class="glass mini pause-tile" href="#/you/pause">${icon("pause", 22)}<p class="mini-big sm">Pause</p><p class="mini-s">Want to text her?</p></a>
       </section>`;
   };
   await draw();
@@ -81,10 +128,13 @@ export async function render(el) {
     if (!b) return;
     const act = b.dataset.act;
     if (act === "water") {
+      e.stopPropagation();
       const g = await addWater(todayStr(), 1);
-      toast(`💧 ${g} glass${g === 1 ? "" : "es"}`);
+      toast(`Water: ${g} glass${g === 1 ? "" : "es"}`);
       await checkBadges();
       draw();
+    } else if (act === "water-open") {
+      location.hash = "#/you/water";
     } else if (act === "photo") {
       const blob = await takeProgressPhoto();
       if (!blob) return;
@@ -94,6 +144,9 @@ export async function render(el) {
       showLockIn("nofeel");
     }
   });
+  el.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches(".plan-tile[role=button]")) { e.preventDefault(); e.target.click(); }
+  });
 }
 
 /** Save today's progress photo (replaces an existing one) and tick the habit. */
@@ -102,5 +155,5 @@ export async function saveProgressPhoto(blob, date = todayStr()) {
   await award(`photo|${date}`, 15, "Progress photo", date);
   await autoComplete("photo", date, true);
   await checkBadges();
-  toast("📸 Saved. Future you says thanks.", "good");
+  toast("Photo saved. Future you says thanks.", "good");
 }

@@ -5,7 +5,7 @@ import { settings, saveSettings, toDisp, fromDisp, loadSettings, resetCaches } f
 import { setupPin } from "./lock.js";
 import { subHeader } from "./ui.js";
 
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.1.0";
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /* ---------------- Backup ---------------- */

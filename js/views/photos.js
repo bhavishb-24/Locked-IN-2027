@@ -166,11 +166,11 @@ export async function makeCollage(month) {
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const ctx = c.getContext("2d");
   const g = ctx.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, "#1b1030"); g.addColorStop(0.55, "#0d0f14"); g.addColorStop(1, "#2a1206");
+  g.addColorStop(0, "#F99A2C"); g.addColorStop(1, "#F2860F");
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   const font = (w, s) => `${w} ${s}px -apple-system, "SF Pro Display", "Segoe UI", Roboto, sans-serif`;
-  ctx.fillStyle = "#FF9F0A"; ctx.font = font(800, 34); ctx.fillText("GLOW UP 2027", 70, 100);
-  ctx.fillStyle = "#fff"; ctx.font = font(800, 72);
+  ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.font = font(600, 34); ctx.fillText("GLOW UP 2027", 70, 100);
+  ctx.fillStyle = "#fff"; ctx.font = font(300, 76);
   ctx.fillText(parseDay(from).toLocaleDateString(undefined, { month: "long", year: "numeric" }), 70, 180);
   const pw = 455, ph = 610, py = 240;
   drawCover(ctx, ia, 70, py, pw, ph, 36);
@@ -188,14 +188,14 @@ export async function makeCollage(month) {
   const bw = (W - 140 - 3 * 20) / 4;
   stats.forEach(([v, l], k) => {
     const x = 70 + k * (bw + 20), y = 970;
-    ctx.fillStyle = "rgba(255,255,255,.08)";
+    ctx.fillStyle = "#fff";
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, bw, 170, 28) : ctx.rect(x, y, bw, 170); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.font = font(800, v.length > 7 ? 38 : 52); ctx.textAlign = "center";
+    ctx.fillStyle = "#1E1B2E"; ctx.font = font(500, v.length > 7 ? 38 : 52); ctx.textAlign = "center";
     ctx.fillText(v, x + bw / 2, y + 90);
-    ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.font = font(600, 26); ctx.fillText(l, x + bw / 2, y + 135);
+    ctx.fillStyle = "#7A7482"; ctx.font = font(500, 26); ctx.fillText(l, x + bw / 2, y + 135);
     ctx.textAlign = "left";
   });
-  ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.font = font(600, 30);
+  ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.font = font(500, 30);
   ctx.fillText(`${settings().name} · locked in 🔥`, 70, H - 80);
   return new Promise((res) => c.toBlob(res, "image/jpeg", 0.9));
 }

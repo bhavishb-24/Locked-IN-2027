@@ -5,7 +5,7 @@ import * as db from "../db.js";
 import { listHabits, completionMap, setDone, streakOf } from "../store.js";
 import { tabHeader } from "./ui.js";
 
-const DAYS = 60; // dot-grid history length (10 x 6)
+const DAYS = 60; // dot-grid history length (15 x 4)
 
 export async function render(el) {
   let editing = false;
@@ -15,10 +15,12 @@ export async function render(el) {
     const cmap = await completionMap();
     const today = todayStr();
     const doneToday = habits.filter((h) => cmap[h.id]?.has(today)).length;
-    el.innerHTML = tabHeader("Habits", `<button class="pill-btn" data-act="edit">${editing ? "Done" : "Edit"}</button>`) +
-      `<p class="muted sub-line">${doneToday} of ${habits.length} done today ${doneToday === habits.length && habits.length ? "· perfect day 💯" : ""}</p>` +
-      (editing ? editList(habits) : `<section class="habit-grid">${habits.map((h) => card(h, cmap[h.id] || new Set(), today)).join("")}</section>`) +
-      `<button class="btn ghost block add-habit" data-act="add">+ Add a habit</button>`;
+    el.innerHTML = tabHeader("Habits", `<button class="pill-btn" data-act="edit">${editing ? "Done" : "Edit"}</button>`,
+        `${doneToday} of ${habits.length} done today${doneToday === habits.length && habits.length ? " · perfect day" : ""}`) +
+      `<section class="habit-circles">${habits.map((h) => `<button class="hc ${cmap[h.id]?.has(today) ? "on" : ""}" data-act="toggle" data-id="${h.id}" aria-label="${esc(h.name)}">
+        <span class="hc-c">${esc(h.emoji)}</span><span class="hc-name">${esc(h.name)}</span></button>`).join("")}</section>` +
+      `<div class="sec-h"><h3>${editing ? "Edit habits" : "My habits"}</h3><button class="dark-pill" data-act="add">+ new</button></div>` +
+      (editing ? editList(habits) : `<section class="habit-grid">${habits.map((h) => card(h, cmap[h.id] || new Set(), today)).join("")}</section>`);
   };
 
   function card(h, set, today) {
@@ -28,13 +30,13 @@ export async function render(el) {
       const d = addDays(today, -i);
       dots.push(`<i class="${set.has(d) ? "on" : ""} ${i === 0 ? "today" : ""}"></i>`);
     }
-    const autoNote = { water: "auto when water goal is hit", protein: "auto when protein goal is hit", photo: "auto when you take today's photo", journal: "auto when you journal", gym: "auto: workout or stretch", study: "auto when study goal is hit" }[h.auto] || "";
+    const autoNote = { water: "auto when water goal is hit", protein: "auto when protein goal is hit", photo: "auto when you take today's photo", journal: "auto when you check in your mood", gym: "auto: workout or stretch", study: "auto when study goal is hit" }[h.auto] || "";
     return `<article class="habit ${done ? "done" : ""}" style="--c:${h.color}">
       <div class="habit-head"><div class="habit-emoji">${esc(h.emoji)}</div>
         <div class="habit-meta"><h3>${esc(h.name)}</h3>
-        <p class="habit-counts"><span class="ok">${set.size} ✓</span> <span>${streakOf(set, today)} 🔥</span></p></div></div>
+        <p class="habit-counts"><span class="ok">${set.size} done</span> · <span>${streakOf(set, today)} streak</span></p></div></div>
       <div class="dots" aria-label="Last ${DAYS} days">${dots.join("")}</div>
-      <button class="complete-btn" data-act="toggle" data-id="${h.id}" title="${esc(autoNote)}">${done ? "✓ Completed" : "Complete"}</button>
+      <button class="complete-btn" data-act="toggle" data-id="${h.id}" title="${esc(autoNote)}">${done ? "Completed" : "Complete"}</button>
     </article>`;
   }
 
@@ -89,7 +91,7 @@ export async function render(el) {
       const done = !!(await db.get("completions", `${b.dataset.id}|${today}`));
       await setDone(b.dataset.id, today, !done);
       const habits = await listHabits(), cmap = await completionMap();
-      if (!done && habits.every((h) => cmap[h.id]?.has(today))) { confetti(); toast("Perfect day 💯", "good"); }
+      if (!done && habits.every((h) => cmap[h.id]?.has(today))) { confetti(); toast("Perfect day", "good"); }
       draw();
     } else if (act === "edit") { editing = !editing; draw(); }
     else if (act === "add") habitForm();

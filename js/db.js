@@ -17,7 +17,7 @@ export const STORES = {
   customFoods: false, // user-defined foods
   water: true,        // {id: date, date, glasses}
   weight: true,       // {id: date, date, lb}
-  journal: true,      // {id, date, ts, prompt, text, mood}
+  journal: true,      // mood check-ins {id:"mood|date", kind:"mood", date, ts, mood, note} + legacy entries {id, date, ts, prompt, text, mood}
   stings: true,       // {id: date, date, v}
   unsent: false,      // {id, ts, text}
   goals: false,       // 2027 goals

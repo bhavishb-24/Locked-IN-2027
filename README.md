@@ -1,6 +1,6 @@
 # Glow Up 2027
 
-A private, offline-first web app (PWA) for habits, gym, food tracking, water, weight, journal, progress photos, confidence challenges, Canvas due dates, XP/badges and a 2027 Wrapped. Everything is stored on your phone (IndexedDB). No accounts, no servers, no build step.
+A private, offline-first web app (PWA) for habits, gym, food tracking, water, weight, daily mood check-ins, progress photos, confidence challenges, Canvas due dates, XP/badges and a 2027 Wrapped. Everything is stored on your phone (IndexedDB). No accounts, no servers, no build step.
 
 ## Deploy to GitHub Pages (5 steps)
 
@@ -23,6 +23,7 @@ A private, offline-first web app (PWA) for habits, gym, food tracking, water, we
 - **Canvas:** Canvas → Calendar → *Calendar Feed* (bottom right) → copy the link → paste it in the app. Browsers usually block reading another site's calendar directly (CORS). If Sync fails, long-press the feed link in Safari → **Download Linked File**, then use **Import .ics file** in the app; or set a CORS proxy you trust in Settings (the link contains a private token).
 - **Reminders:** web apps can't schedule offline notifications on iPhone. The Water screen has exact steps for a repeating reminder in the iPhone Reminders app.
 - **Progress photo camera:** opens an in-app, Snapchat-style camera (mirrored preview, 3-second timer, front/back flip, optional subtle Glow filter). Front-camera photos are saved mirrored, like Snapchat; turn that off in **Settings → Camera**. Keep Glow the same every day so comparisons stay fair. The first time, iPhone asks for camera permission (a Home Screen app may ask again after it's been closed). If you say no, or the camera can't start, the app offers the regular iPhone camera instead.
+- **Mood vs. journal:** the Mood screen is a one-tap daily check-in with an optional one-line note. Write the full story in Apple Notes and lock the note with Face ID. Older long-form journal entries are still kept in the app's storage and in backups; only the editor was removed.
 - **Backup format:** one `.json` file (photos included as base64 when you choose "with photos").
 - **Reset:** Settings → Reset all data (asks twice). Forgot your PIN? The lock screen offers a full reset; there is no way to recover a PIN.
 

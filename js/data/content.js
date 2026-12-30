@@ -85,40 +85,6 @@ export const LOCKIN_LINES = [
   "Just do the warm-up. Momentum will handle the rest.",
 ];
 
-/* ---------- Journal prompts (rotate by day, shuffle allowed) ---------- */
-export const JOURNAL_PROMPTS = [
-  "What's one thing you did today that the old you wouldn't have?",
-  "What felt heavy today, and what made it lighter?",
-  "Write about a moment today you felt proud of yourself.",
-  "What do you want people to notice about you in 2027?",
-  "What's one thing you're grateful for in your friendship with her, without wanting more?",
-  "Describe your ideal day one year from now.",
-  "What drained your energy today? What gave it back?",
-  "What would you tell a friend going through what you're going through?",
-  "What's a fear you could face this week in a small way?",
-  "Which habit is getting easier? Which one still feels hard?",
-  "Who made you laugh today?",
-  "Write three things you like about yourself that have nothing to do with anyone else.",
-  "What did you learn at school today that actually interested you?",
-  "How did your body feel in the gym today?",
-  "If the sting was a weather report today, what would it be?",
-  "What boundary did you keep, or wish you had kept, today?",
-  "What does 'locked in' mean to you this week?",
-  "What are you looking forward to this weekend?",
-  "Describe a moment you felt confident, even for a second.",
-  "What's something you're ready to let go of?",
-  "What does a good friend do? Did you do that today, including for yourself?",
-  "What would make tomorrow a 10/10?",
-  "Write down a win nobody else saw.",
-  "What are you hungry for in 2027, besides food?",
-  "What's one thing you'd do if you weren't worried about looking awkward?",
-  "Who do you want to get closer to as a friend this year?",
-  "What's a song that matches your mood today, and why?",
-  "Where did you choose discipline over comfort today?",
-  "What does respecting yourself look like tomorrow?",
-  "Free write: whatever's on your mind. No rules.",
-];
-
 /* ---------- Moods ---------- */
 export const MOODS = [
   { v: 1, e: "😞", label: "Rough" },
@@ -339,12 +305,12 @@ export const STRETCHES = [
 
 /* ---------- Habit defaults ---------- */
 export const DEFAULT_HABITS = [
-  { id: "gym", name: "Gym / stretch", emoji: "🏋️", color: "#FFD60A", auto: "gym" },
-  { id: "water", name: "Water", emoji: "💧", color: "#5AC8FA", auto: "water" },
-  { id: "protein", name: "Protein goal", emoji: "🥛", color: "#FF6B6B", auto: "protein" },
-  { id: "photo", name: "Progress photo", emoji: "📸", color: "#FF9F0A", auto: "photo" },
-  { id: "journal", name: "Journal", emoji: "📓", color: "#BF5AF2", auto: "journal" },
-  { id: "sleep", name: "Sleep 8h", emoji: "😴", color: "#7D7AFF", auto: null },
-  { id: "study", name: "Study", emoji: "📚", color: "#30D158", auto: "study" },
+  { id: "gym", name: "Gym / stretch", emoji: "🏋️", color: "#1E1B2E", auto: "gym" },
+  { id: "water", name: "Water", emoji: "💧", color: "#7CC4E8", auto: "water" },
+  { id: "protein", name: "Protein goal", emoji: "🥛", color: "#E8634A", auto: "protein" },
+  { id: "photo", name: "Progress photo", emoji: "📸", color: "#F7901E", auto: "photo" },
+  { id: "journal", name: "Mood check-in", emoji: "🙂", color: "#F2C14E", auto: "journal" },
+  { id: "sleep", name: "Sleep 8h", emoji: "😴", color: "#8A8494", auto: null },
+  { id: "study", name: "Study", emoji: "📚", color: "#5FB98A", auto: "study" },
 ];
-export const HABIT_COLORS = ["#FF6B6B", "#FF9F0A", "#FFD60A", "#30D158", "#5AC8FA", "#0A84FF", "#7D7AFF", "#BF5AF2", "#FF375F", "#64D2FF", "#A2845E", "#E5E5EA"];
+export const HABIT_COLORS = ["#1E1B2E", "#F7901E", "#E8634A", "#F2C14E", "#5FB98A", "#7CC4E8", "#8A8494", "#C8620C", "#D9A066", "#4E8F6E", "#B3B0BA", "#FFFFFF"];

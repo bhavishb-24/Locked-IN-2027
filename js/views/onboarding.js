@@ -40,7 +40,7 @@ export function runOnboarding() {
           <textarea class="ob-input area" id="ob-why" rows="5" placeholder="Getting stronger. Proving to myself I changed. Feeling confident walking into school...">${esc(a.why)}</textarea>`,
         save: (el) => { a.why = el.querySelector("#ob-why").value.trim(); } },
       { key: "pin", render: () => `<h1 class="ob-q">Lock it with a PIN?</h1>
-          <p class="ob-text">Your journal and photos stay private. The app asks for the PIN when you open it and after a minute away.</p>
+          <p class="ob-text">Your moods and photos stay private. The app asks for the PIN when you open it and after a minute away.</p>
           <button class="ob-btn ghost" id="ob-setpin">${settings().pinHash ? "✓ PIN set (tap to change)" : "Set a 4-digit PIN"}</button>`, cta: "Continue", skip: true },
       { key: "canvas", render: () => `<h1 class="ob-q">Canvas calendar feed</h1>
           <p class="ob-text">Optional. In Canvas: Calendar → Calendar Feed → copy the link. You can add it later in Settings.</p>

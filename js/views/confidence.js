@@ -19,7 +19,7 @@ export async function render(el) {
     const dailyDone = await db.get("social", `daily|${today}`);
     const daily = dailyDone ? dailyDone.text : pick(lvl.items, dayIndex() + skip);
     el.innerHTML = subHeader("Confidence") + `
-      <section class="card grad-green weekly">
+      <section class="card glass weekly">
         <p class="eyebrow">THIS WEEK'S CHALLENGE</p><h2>${esc(weekly)}</h2>
         ${weeklyDone ? `<p class="done-t">✓ Done this week. Proud of you.</p>` : `<button class="btn white block" data-act="weekly">I did it (+50 XP)</button>`}
       </section>
@@ -27,7 +27,7 @@ export async function render(el) {
         <div class="row between"><div><p class="eyebrow">SOCIAL LADDER</p><h3>Level ${soc.level} · ${esc(lvl.name)}</h3></div>
           <span class="pill green">${soc.level >= 5 ? "Max level" : `${soc.progress}/${SOCIAL_PER_LEVEL} to level ${soc.level + 1}`}</span></div>
         <div class="ladder-steps">${SOCIAL_LADDER.map((l) => `<i class="${l.level <= soc.level ? "on" : ""}">${l.level}</i>`).join("")}</div>
-        <div class="daily-ch"><p class="muted small">Today's challenge</p><p class="daily-t">${esc(daily)}</p></div>
+        <div class="daily-ch promo-in"><div class="promo-txt"><p class="muted small">Take today's challenge</p><p class="daily-t">${esc(daily)}</p></div><span class="bubble">${dailyDone ? "Nice!" : "Let's go!"}</span></div>
         ${dailyDone ? `<p class="done-t green">✓ Done today. Small reps, big confidence.</p>`
           : `<div class="row gap"><button class="btn ghost flex1" data-act="swap">Different one</button><button class="btn green flex1" data-act="daily">Did it</button></div>`}
       </section>

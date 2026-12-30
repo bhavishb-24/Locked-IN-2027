@@ -1,13 +1,15 @@
 /* Small shared view fragments. */
 import { esc } from "../util.js";
+import { icon } from "../icons.js";
+const BACK = icon("back", 22);
 
 /** Top-of-screen header for tab roots. */
-export function tabHeader(title, right = "") {
-  return `<header class="top"><h1>${esc(title)}</h1><div class="top-right">${right}</div></header>`;
+export function tabHeader(title, right = "", sub = "") {
+  return `<header class="top tab-top"><div class="flex1"><h1>${esc(title)}</h1>${sub ? `<p class="top-sub">${esc(sub)}</p>` : ""}</div><div class="top-right">${right}</div></header>`;
 }
 /** Header for sub-screens with a back button. */
 export function subHeader(title, back = "#/you", right = "") {
-  return `<header class="top sub-top"><a class="back" href="${back}" aria-label="Back">‹</a><h1>${esc(title)}</h1><div class="top-right">${right}</div></header>`;
+  return `<header class="top sub-top"><a class="back" href="${back}" aria-label="Back">${BACK}</a><h1>${esc(title)}</h1><div class="top-right">${right}</div></header>`;
 }
 export const empty = (emoji, text) => `<div class="empty"><div class="empty-e">${emoji}</div><p>${esc(text)}</p></div>`;
 

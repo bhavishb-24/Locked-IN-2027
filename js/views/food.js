@@ -66,8 +66,8 @@ export async function render(el, route) {
       <section class="food-hero">
         <div class="fh-top">
           <div><p class="fh-l">Daily intake</p><p class="fh-big">${t.kcal.toLocaleString()}<span> kcal</span></p>
-            <p class="fh-s">${left >= 0 ? `${left.toLocaleString()} kcal to go` : `${(-left).toLocaleString()} over goal, bulk mode 💪`}</p></div>
-          <div class="fh-ring">${ring(t.kcal / goals.kcal, { size: 112, stroke: 12, colors: ["#FF8A65", "#BA68C8"], track: "rgba(0,0,0,.08)", inner: `<text x="56" y="54" text-anchor="middle" class="ring-t dark">${Math.round((t.kcal / goals.kcal) * 100)}%</text><text x="56" y="72" text-anchor="middle" class="ring-s dark">of ${goals.kcal}</text>` })}</div>
+            <p class="fh-s">${left >= 0 ? `${left.toLocaleString()} kcal to go` : `${(-left).toLocaleString()} over goal, bulk mode`}</p></div>
+          <div class="fh-ring">${ring(t.kcal / goals.kcal, { size: 112, stroke: 12, inner: `<text x="56" y="54" text-anchor="middle" class="ring-t">${Math.round((t.kcal / goals.kcal) * 100)}%</text><text x="56" y="72" text-anchor="middle" class="ring-s">of ${goals.kcal}</text>` })}</div>
         </div>
         ${macroBar("Protein", t.p, goals.p, "prot")}
         ${macroBar("Carbs", t.c, goals.c, "carb")}
@@ -77,7 +77,7 @@ export async function render(el, route) {
       ${MEALS.map((m) => {
         const list = entries.filter((e) => e.meal === m.id);
         return `<section class="card meal">
-          <div class="row between"><h3>${m.e} ${m.name}</h3><div class="row gap-s"><span class="muted small">${Math.round(list.reduce((a, e) => a + e.kcal, 0))} kcal</span>
+          <div class="row between"><h3>${m.name}</h3><div class="row gap-s"><span class="muted small">${Math.round(list.reduce((a, e) => a + e.kcal, 0))} kcal</span>
           <button class="add-btn" data-act="add" data-meal="${m.id}" aria-label="Add to ${m.name}">+</button></div></div>
           ${list.map((e) => `<button class="food-row" data-act="entry" data-id="${e.id}">
             ${e.photoId ? `<img class="food-thumb" data-photo="${e.photoId}" alt="">` : ""}
@@ -267,4 +267,5 @@ export async function render(el, route) {
     }
   });
   await draw();
+  if (route.query.get("add") === "1") { history.replaceState(null, "", "#/food"); addSheet(defaultMeal()); }
 }

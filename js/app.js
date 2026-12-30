@@ -17,7 +17,7 @@ const view = () => $("#view");
 let cleanup = null;
 let lastDay = todayStr();
 
-/** Parse "#/you/journal?x=1" -> {tab:"you", sub:"journal", query:URLSearchParams} */
+/** Parse "#/you/mood?x=1" -> {tab:"you", sub:"mood", query:URLSearchParams} */
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, "") || "home";
   const [path, qs] = raw.split("?");

@@ -46,7 +46,7 @@ async function playStory() {
     { bg: "wb-d", html: `<p class="w-eyebrow">THE BULK</p><div class="w-num">${wc > 0 ? "+" : ""}${wc}</div><p class="w-l">${u} ${s.weightFirst ? `(${toDisp(s.weightFirst)} → ${toDisp(s.weightLast)})` : ""}</p><p class="w-p">Built one plate of dal, paneer and roti at a time.</p>` },
     { bg: "wb-e", html: `<p class="w-eyebrow">FUEL</p><div class="w-num" data-n="${s.avgKcal}">0</div><p class="w-l">average calories a day</p><p class="w-p">${s.avgProtein} g protein on average · ${s.foodDays} day${s.foodDays === 1 ? "" : "s"} logged.</p>` },
     { bg: "wb-f", html: `<p class="w-eyebrow">HYDRATED</p><div class="w-num" data-n="${s.waterGlasses}">0</div><p class="w-l">glasses of water 💧</p>` },
-    { bg: "wb-g", html: `<p class="w-eyebrow">IN YOUR WORDS</p><div class="w-num" data-n="${s.journal}">0</div><p class="w-l">journal entries</p><p class="w-p">${mood ? `Most common mood: ${mood.e} ${mood.label}` : "Every entry counted."}</p>` },
+    { bg: "wb-g", html: `<p class="w-eyebrow">HOW YOU FELT</p><div class="w-num" data-n="${s.moodDays}">0</div><p class="w-l">days checked in</p><p class="w-p">${mood ? `Top mood: ${mood.e} ${mood.label}` : "Every check-in counted."}${s.moodStreak > 1 ? ` · ${s.moodStreak}-day check-in streak.` : ""}</p>` },
     { bg: "wb-h", html: `<p class="w-eyebrow">HOW MUCH IT STINGS</p>${s.stingsFirst != null ? `<div class="w-pair"><div><b>${s.stingsFirst}</b><span>when you started</span></div><span class="w-arrow">→</span><div><b>${s.stingsLast}</b><span>lately</span></div></div>
       <p class="w-p">${s.stingsLast < s.stingsFirst ? "It faded. You stayed a good friend and still chose yourself." : "Healing isn't a straight line. You kept going anyway."}</p>` : `<p class="w-p">No check-ins yet.</p>`}` },
     { bg: "wb-i", html: `<p class="w-eyebrow">LONGEST STREAK</p><div class="w-num" data-n="${s.longestStreak}">0</div><p class="w-l">days in a row 🔥</p><p class="w-p">${s.glowDays} glow days total.</p>` },
@@ -64,7 +64,7 @@ async function playStory() {
   const show = () => {
     clearTimeout(timer);
     const sl = slides[i];
-    slideEl.className = `st-slide ${sl.bg}`;
+    slideEl.className = `st-slide ${sl.bg}${["wb-b", "wb-e", "wb-h", "wb-k"].includes(sl.bg) ? " wb-light" : ""}`;
     slideEl.innerHTML = `<div class="st-content">${sl.html}</div>`;
     bars.forEach((b, k) => { b.className = k < i ? "done" : k === i ? "cur" : ""; });
     // count-up numbers
@@ -106,7 +106,7 @@ function drawFrame(ctx, img, W, H, label, sub) {
   ctx.fillStyle = g; ctx.fillRect(0, H * 0.7, W, H * 0.3);
   ctx.fillStyle = "#fff"; ctx.font = `800 44px -apple-system, "Segoe UI", Roboto, sans-serif`;
   ctx.fillText(label, 36, H - 70);
-  ctx.fillStyle = "#FF9F0A"; ctx.font = `700 26px -apple-system, "Segoe UI", Roboto, sans-serif`;
+  ctx.fillStyle = "#F7901E"; ctx.font = `600 26px -apple-system, "Segoe UI", Roboto, sans-serif`;
   ctx.fillText(sub, 36, H - 32);
 }
 
