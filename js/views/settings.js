@@ -71,6 +71,9 @@ export async function render(el) {
         <button class="btn primary block" data-act="save">Save changes</button>
       </section>
       <section class="card"><h3>Habits</h3><p class="muted small">Add, edit, delete, or reorder habits.</p><a class="btn ghost block" href="#/habits">Manage habits</a></section>
+      <section class="card"><h3>Camera</h3>
+        <label class="toggle-row"><input type="checkbox" data-k="mirrorFront" data-instant ${s.mirrorFront !== false ? "checked" : ""}><span>Mirror front-camera photos (Snapchat style)</span></label>
+        <p class="muted small">On: progress photos look exactly like the camera preview, the way Snapchat saves selfies. Off: saved the way others see you. Back-camera photos are never mirrored.</p></section>
       <section class="card"><h3>Passcode</h3>
         <p class="muted small">${s.pinHash ? "PIN is on. The app locks when opened and after 1 minute in the background." : "No PIN set."}</p>
         <div class="row gap"><button class="btn ghost flex1" data-act="pin">${s.pinHash ? "Change PIN" : "Set PIN"}</button>${s.pinHash ? `<button class="btn ghost flex1" data-act="nopin">Turn off</button>` : ""}</div></section>
@@ -105,6 +108,13 @@ export async function render(el) {
     await saveSettings(patch);
     toast("Saved", "good");
   }
+
+  el.addEventListener("change", async (e) => {
+    const inp = e.target.closest("[data-instant]");
+    if (!inp) return;
+    await saveSettings({ [inp.dataset.k]: inp.checked });
+    toast("Saved", "good");
+  });
 
   el.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act],[data-units],[data-day]");

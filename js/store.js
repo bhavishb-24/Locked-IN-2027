@@ -23,6 +23,9 @@ export const DEFAULT_SETTINGS = {
   showEggs: false,
   startDate: null,
   pinHash: null,
+  mirrorFront: true,     // save front-camera progress photos mirrored (Snapchat style)
+  camGlow: false,        // last Glow filter choice on the camera screen
+  camTimer: false,       // last 3-second timer choice
 };
 let S = { ...DEFAULT_SETTINGS };
 export const settings = () => S;

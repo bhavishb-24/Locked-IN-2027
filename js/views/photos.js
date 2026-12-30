@@ -1,5 +1,6 @@
 /* Progress photos: daily camera photo, grid by month, swipe viewer, compare slider, monthly collage. */
-import { esc, todayStr, fmtDay, overlay, confirmDialog, toast, blobUrl, pickPhoto, blobToImage, shareOrDownload, sheet, parseDay } from "../util.js";
+import { esc, todayStr, fmtDay, overlay, confirmDialog, toast, blobUrl, blobToImage, shareOrDownload, sheet, parseDay } from "../util.js";
+import { takeProgressPhoto } from "./camera.js";
 import * as db from "../db.js";
 import { computeStats, toDisp, unitLabel, settings } from "../store.js";
 import { subHeader, empty } from "./ui.js";
@@ -32,7 +33,7 @@ export async function render(el) {
     if (b.dataset.date) return viewer(b.dataset.date, draw);
     const act = b.dataset.act;
     if (act === "take") {
-      const blob = await pickPhoto();
+      const blob = await takeProgressPhoto();
       if (blob) { await saveProgressPhoto(blob); draw(); }
     } else if (act === "compare") compare();
     else if (act === "collage") collagePicker();

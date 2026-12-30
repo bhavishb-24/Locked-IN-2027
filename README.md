@@ -22,6 +22,7 @@ A private, offline-first web app (PWA) for habits, gym, food tracking, water, we
 
 - **Canvas:** Canvas → Calendar → *Calendar Feed* (bottom right) → copy the link → paste it in the app. Browsers usually block reading another site's calendar directly (CORS). If Sync fails, long-press the feed link in Safari → **Download Linked File**, then use **Import .ics file** in the app; or set a CORS proxy you trust in Settings (the link contains a private token).
 - **Reminders:** web apps can't schedule offline notifications on iPhone. The Water screen has exact steps for a repeating reminder in the iPhone Reminders app.
+- **Progress photo camera:** opens an in-app, Snapchat-style camera (mirrored preview, 3-second timer, front/back flip, optional subtle Glow filter). Front-camera photos are saved mirrored, like Snapchat; turn that off in **Settings → Camera**. Keep Glow the same every day so comparisons stay fair. The first time, iPhone asks for camera permission (a Home Screen app may ask again after it's been closed). If you say no, or the camera can't start, the app offers the regular iPhone camera instead.
 - **Backup format:** one `.json` file (photos included as base64 when you choose "with photos").
 - **Reset:** Settings → Reset all data (asks twice). Forgot your PIN? The lock screen offers a full reset; there is no way to recover a PIN.
 
@@ -39,6 +40,6 @@ js/timers.js          rest timer + study focus timer
 js/charts.js          hand-written SVG charts
 js/data/foods.js      bundled food database (per 100 g + serving sizes)
 js/data/content.js    motivation lines, prompts, challenges, program, stretches
-js/views/*.js         one module per screen
+js/views/*.js         one module per screen (camera.js = in-app progress-photo camera)
 icons/                app icons (180/192/512 + maskable)
 ```

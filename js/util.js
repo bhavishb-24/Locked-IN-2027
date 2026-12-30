@@ -192,7 +192,7 @@ function loadImage(src) {
   });
 }
 /** Resize an image file to max `max` px on the long side and return a JPEG Blob. */
-export async function compressImage(file, max = 1080, quality = 0.75) {
+export async function compressImage(file, max = 1080, quality = 0.75, mirror = false) {
   const url = URL.createObjectURL(file);
   try {
     const img = await loadImage(url); // browsers apply EXIF orientation for <img>
@@ -200,7 +200,9 @@ export async function compressImage(file, max = 1080, quality = 0.75) {
     const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
     const c = document.createElement("canvas");
     c.width = w; c.height = h;
-    c.getContext("2d").drawImage(img, 0, 0, w, h);
+    const ctx = c.getContext("2d");
+    if (mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); } // selfie / Snapchat-style
+    ctx.drawImage(img, 0, 0, w, h);
     return await new Promise((res) => c.toBlob(res, "image/jpeg", quality));
   } finally {
     URL.revokeObjectURL(url);
@@ -211,7 +213,7 @@ export async function blobToImage(blob) {
   try { return await loadImage(url); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
 }
 /** Open the camera / photo picker and resolve with a compressed Blob (or null). */
-export function pickPhoto({ capture = "user" } = {}) {
+export function pickPhoto({ capture = "user", mirror = false } = {}) {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
@@ -223,7 +225,7 @@ export function pickPhoto({ capture = "user" } = {}) {
       const f = input.files && input.files[0];
       input.remove();
       if (!f) return resolve(null);
-      try { resolve(await compressImage(f)); } catch (e) { toast(e.message, "bad"); resolve(null); }
+      try { resolve(await compressImage(f, 1080, 0.75, mirror)); } catch (e) { toast(e.message, "bad"); resolve(null); }
     };
     input.click();
   });

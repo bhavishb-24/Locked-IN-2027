@@ -1,5 +1,6 @@
 /* Home: bento grid of today's tiles + daily motivation line. */
-import { esc, todayStr, greeting, dayIndex, pick, blobUrl, relDue, fmtDay, pickPhoto, toast } from "../util.js";
+import { esc, todayStr, greeting, dayIndex, pick, blobUrl, relDue, fmtDay, toast } from "../util.js";
+import { takeProgressPhoto } from "./camera.js";
 import { MOTIVATION } from "../data/content.js";
 import * as db from "../db.js";
 import { settings, glowDays, streakOf, getWater, addWater, dayFood, totals, totalXp, levelInfo, listHabits, completionMap, award, autoComplete, checkBadges } from "../store.js";
@@ -85,7 +86,7 @@ export async function render(el) {
       await checkBadges();
       draw();
     } else if (act === "photo") {
-      const blob = await pickPhoto();
+      const blob = await takeProgressPhoto();
       if (!blob) return;
       await saveProgressPhoto(blob);
       draw();
